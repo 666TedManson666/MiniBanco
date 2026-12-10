@@ -1,0 +1,40 @@
+# ---------- .NET (api/) ----------
+bin/
+obj/
+*.user
+.vs/
+TestResults/
+
+# Configuración local (los secretos van en dotnet user-secrets, no en archivos)
+appsettings.Local.json
+*.pfx
+
+# ---------- Flutter / Dart (app/) ----------
+.dart_tool/
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+*.iml
+.idea/
+android/local.properties
+android/.gradle/
+android/key.properties
+*.jks
+*.keystore
+
+# Firebase: contienen identificadores del proyecto; se generan por desarrollador
+google-services.json
+GoogleService-Info.plist
+lib/firebase_options.dart
+
+# ---------- Variables de entorno ----------
+.env
+.env.*
+!.env.example
+
+# ---------- Sistema / editores ----------
+.vscode/*
+!.vscode/extensions.json
+Thumbs.db
+.DS_Store
