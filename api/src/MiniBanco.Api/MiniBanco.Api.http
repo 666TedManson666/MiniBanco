@@ -1,0 +1,5 @@
+@baseUrl = https://localhost:7237
+
+### Listar cuentas (Fase 1: sin autenticación)
+GET {{baseUrl}}/api/cuentas
+Accept: application/json
