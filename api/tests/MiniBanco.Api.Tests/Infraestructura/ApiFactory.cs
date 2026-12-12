@@ -37,7 +37,11 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         {
             builder.UseSetting(clave, valor);
         }
+        ConfigurarAdicional(builder);
     }
+
+    /// <summary>Punto de extensión para fábricas con configuración especial.</summary>
+    protected virtual void ConfigurarAdicional(IWebHostBuilder builder) { }
 
     public async Task InitializeAsync()
     {
