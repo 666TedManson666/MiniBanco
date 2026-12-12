@@ -5,6 +5,9 @@ import '../core/api/api_client.dart';
 import '../core/storage/token_storage.dart';
 import '../data/remote/minibanco_api.dart';
 import '../data/repositories/auth_repository.dart';
+import '../data/repositories/cuentas_repository.dart';
+import '../data/repositories/movimientos_repository.dart';
+import '../data/repositories/transferencias_repository.dart';
 import '../ui/sesion/sesion_viewmodel.dart';
 
 /// "Composition root": el único lugar donde se crean y conectan las piezas.
@@ -12,10 +15,11 @@ import '../ui/sesion/sesion_viewmodel.dart';
 /// pero a mano (en Flutter no hay contenedor de DI incorporado).
 class Dependencias {
   Dependencias._({
-    required this.tokens,
-    required this.cliente,
     required this.api,
     required this.auth,
+    required this.cuentas,
+    required this.movimientos,
+    required this.transferencias,
     required this.sesion,
   });
 
@@ -30,23 +34,28 @@ class Dependencias {
     cliente.alExpirarSesion = sesion.sesionExpirada;
 
     return Dependencias._(
-      tokens: tokens,
-      cliente: cliente,
       api: api,
       auth: auth,
+      cuentas: CuentasRepository(api: api),
+      movimientos: MovimientosRepository(api: api),
+      transferencias: TransferenciasRepository(api: api),
       sesion: sesion,
     );
   }
 
-  final TokenStorage tokens;
-  final ApiClient cliente;
   final MiniBancoApi api;
   final AuthRepository auth;
+  final CuentasRepository cuentas;
+  final MovimientosRepository movimientos;
+  final TransferenciasRepository transferencias;
   final SesionViewModel sesion;
 
   /// Lo que las pantallas pueden pedir con `context.read<T>()`.
   List<SingleChildWidget> get providers => [
     Provider<AuthRepository>.value(value: auth),
+    Provider<CuentasRepository>.value(value: cuentas),
+    Provider<MovimientosRepository>.value(value: movimientos),
+    Provider<TransferenciasRepository>.value(value: transferencias),
     ChangeNotifierProvider<SesionViewModel>.value(value: sesion),
   ];
 }
