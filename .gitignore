@@ -17,16 +17,20 @@ build/
 .packages
 *.iml
 .idea/
-android/local.properties
-android/.gradle/
-android/key.properties
+# "**/" hace falta: un patrón con "/" en medio solo aplica relativo a la raíz del repo.
+**/android/local.properties
+**/android/.gradle/
+**/android/key.properties
 *.jks
 *.keystore
 
 # Firebase: contienen identificadores del proyecto; se generan por desarrollador
 google-services.json
 GoogleService-Info.plist
-lib/firebase_options.dart
+**/lib/firebase_options.dart
+
+# Credenciales de servicio de Firebase (servidor): NUNCA al repositorio
+*firebase-adminsdk*.json
 
 # ---------- Variables de entorno ----------
 .env
