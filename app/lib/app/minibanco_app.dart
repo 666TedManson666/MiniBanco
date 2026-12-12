@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
-import '../ui/cuentas/cuentas_view.dart';
+import '../ui/comun/vidrio.dart';
+import '../ui/inicio/inicio_view.dart';
 import '../ui/login/login_view.dart';
 import '../ui/sesion/sesion_viewmodel.dart';
 import 'dependencias.dart';
+import 'tema.dart';
 
 /// Permiten mostrar mensajes y navegar desde fuera de un BuildContext (p. ej. al expirar la sesión).
 final claveMensajes = GlobalKey<ScaffoldMessengerState>();
@@ -29,10 +32,16 @@ class MiniBancoApp extends StatelessWidget {
           debugShowCheckedModeBanner: false,
           scaffoldMessengerKey: claveMensajes,
           navigatorKey: claveNavegador,
-          theme: ThemeData(
-            colorScheme: ColorScheme.fromSeed(
-              seedColor: const Color(0xFF00695C),
+          theme: TemaMiniBanco.oscuro,
+          themeMode: ThemeMode.dark,
+          // Iconos claros en la barra de estado y barras del sistema transparentes,
+          // para que el fondo azul llegue de borde a borde.
+          builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+            value: SystemUiOverlayStyle.light.copyWith(
+              statusBarColor: Colors.transparent,
+              systemNavigationBarColor: Colors.transparent,
             ),
+            child: child!,
           ),
           home: const RaizSesion(),
         ),
@@ -89,10 +98,10 @@ class _RaizSesionState extends State<RaizSesion> {
     );
     return switch (estado) {
       EstadoSesion.cargando => const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
+        body: FondoMiniBanco(child: Center(child: CircularProgressIndicator())),
       ),
       EstadoSesion.noAutenticado => LoginView.conViewModel(),
-      EstadoSesion.autenticado => CuentasView.conViewModel(),
+      EstadoSesion.autenticado => InicioView.conViewModel(),
     };
   }
 }

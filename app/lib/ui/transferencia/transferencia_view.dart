@@ -2,22 +2,20 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '../../app/tema.dart';
 import '../../core/dinero.dart';
 import '../../data/models/cuenta.dart';
 import '../../data/models/transferencia.dart';
+import '../inicio/inicio_view.dart';
 import 'transferencia_viewmodel.dart';
 
+/// Formulario de transferencia. Necesita un [TransferenciaViewModel] arriba en el árbol
+/// (lo pone TransferirSeccion).
 class TransferenciaView extends StatefulWidget {
-  const TransferenciaView({super.key});
+  const TransferenciaView({super.key, required this.alCompletar});
 
-  /// Devuelve `true` al cerrar si se hizo una transferencia (para refrescar saldos).
-  static Route<bool> ruta(List<Cuenta> cuentas) => MaterialPageRoute(
-    builder: (_) => ChangeNotifierProvider(
-      create: (context) =>
-          TransferenciaViewModel(repositorio: context.read(), cuentas: cuentas),
-      child: const TransferenciaView(),
-    ),
-  );
+  /// Se llama tras una transferencia exitosa (para refrescar saldos y volver a Inicio).
+  final Future<void> Function() alCompletar;
 
   @override
   State<TransferenciaView> createState() => _TransferenciaViewState();
@@ -72,97 +70,101 @@ class _TransferenciaViewState extends State<TransferenciaView> {
       builder: (_) =>
           _DialogoExito(resultado: resultado, moneda: vm.cuentaOrigen!.moneda),
     );
-    if (mounted) Navigator.of(context).pop(true);
+    if (mounted) await widget.alCompletar();
   }
 
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<TransferenciaViewModel>();
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Transferir')),
-      body: Stack(
-        children: [
-          Form(
-            key: _formulario,
-            child: ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                DropdownButtonFormField<Cuenta>(
-                  initialValue: vm.cuentaOrigen,
-                  decoration: const InputDecoration(
-                    labelText: 'Desde',
-                    border: OutlineInputBorder(),
-                  ),
-                  items: [
-                    for (final cuenta in vm.cuentas)
-                      DropdownMenuItem(
-                        value: cuenta,
-                        child: Text(
-                          '${cuenta.descripcion} · ${cuenta.saldoFormateado}',
-                        ),
-                      ),
-                  ],
-                  onChanged: vm.enviando ? null : vm.seleccionarOrigen,
-                ),
-                const SizedBox(height: 16),
-                TextFormField(
-                  key: const Key('transferencia_destino'),
-                  controller: _destino,
-                  enabled: !vm.enviando,
-                  keyboardType: TextInputType.number,
-                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                  maxLength: 10,
-                  decoration: const InputDecoration(
-                    labelText: 'Cuenta destino',
-                    hintText: '0401000003',
-                    border: OutlineInputBorder(),
-                  ),
-                  validator: vm.validarDestino,
-                ),
-                const SizedBox(height: 8),
-                TextFormField(
-                  key: const Key('transferencia_monto'),
-                  controller: _monto,
-                  enabled: !vm.enviando,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                  decoration: const InputDecoration(
-                    labelText: 'Monto',
-                    prefixText: r'$ ',
-                    border: OutlineInputBorder(),
-                  ),
-                  validator: vm.validarMonto,
-                ),
-                const SizedBox(height: 16),
-                TextFormField(
-                  controller: _descripcion,
-                  enabled: !vm.enviando,
-                  maxLength: 100,
-                  decoration: const InputDecoration(
-                    labelText: 'Descripción (opcional)',
-                    border: OutlineInputBorder(),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                FilledButton.icon(
-                  key: const Key('transferencia_continuar'),
-                  onPressed: vm.enviando || vm.cuentaOrigen == null
-                      ? null
-                      : _continuar,
-                  icon: const Icon(Icons.arrow_forward),
-                  label: const Text('Continuar'),
-                ),
-              ],
+    return Stack(
+      children: [
+        Form(
+          key: _formulario,
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(
+              20,
+              0,
+              20,
+              InicioView.espacioBarra,
             ),
+            children: [
+              const EncabezadoSeccion(
+                subtitulo: 'Envía dinero a otra cuenta',
+                titulo: 'Transferir',
+              ),
+              DropdownButtonFormField<Cuenta>(
+                initialValue: vm.cuentaOrigen,
+                dropdownColor: ColoresMiniBanco.superficie,
+                borderRadius: BorderRadius.circular(16),
+                isExpanded: true, // Ocupa el ancho disponible y recorta el texto si no cabe.
+                decoration: const InputDecoration(labelText: 'Desde'),
+                items: [
+                  for (final cuenta in vm.cuentas)
+                    DropdownMenuItem(
+                      value: cuenta,
+                      child: Text(
+                        '${cuenta.descripcion} · ${cuenta.saldoFormateado}',
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                ],
+                onChanged: vm.enviando ? null : vm.seleccionarOrigen,
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                key: const Key('transferencia_destino'),
+                controller: _destino,
+                enabled: !vm.enviando,
+                keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                maxLength: 10,
+                decoration: const InputDecoration(
+                  labelText: 'Cuenta destino',
+                  hintText: '0401000003',
+                ),
+                validator: vm.validarDestino,
+              ),
+              const SizedBox(height: 8),
+              TextFormField(
+                key: const Key('transferencia_monto'),
+                controller: _monto,
+                enabled: !vm.enviando,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                decoration: const InputDecoration(
+                  labelText: 'Monto',
+                  prefixText: r'$ ',
+                ),
+                validator: vm.validarMonto,
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _descripcion,
+                enabled: !vm.enviando,
+                maxLength: 100,
+                decoration: const InputDecoration(
+                  labelText: 'Descripción (opcional)',
+                ),
+              ),
+              const SizedBox(height: 16),
+              FilledButton.icon(
+                key: const Key('transferencia_continuar'),
+                onPressed: vm.enviando || vm.cuentaOrigen == null
+                    ? null
+                    : _continuar,
+                icon: const Icon(Icons.arrow_forward_rounded),
+                label: const Text('Continuar'),
+              ),
+            ],
           ),
-          if (vm.enviando) ...[
-            const ModalBarrier(dismissible: false, color: Colors.black26),
-            const Center(child: CircularProgressIndicator()),
-          ],
+        ),
+        if (vm.enviando) ...[
+          const ModalBarrier(dismissible: false, color: Colors.black26),
+          const Center(child: CircularProgressIndicator()),
         ],
-      ),
+      ],
     );
   }
 }
@@ -216,7 +218,11 @@ class _DialogoExito extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      icon: const Icon(Icons.check_circle, color: Colors.green, size: 48),
+      icon: const Icon(
+        Icons.check_circle_rounded,
+        color: ColoresMiniBanco.exito,
+        size: 56,
+      ),
       title: const Text('Transferencia realizada'),
       content: Column(
         mainAxisSize: MainAxisSize.min,
