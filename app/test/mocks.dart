@@ -1,5 +1,7 @@
+import 'package:minibanco/data/local/movimientos_local_data_source.dart';
 import 'package:minibanco/data/models/cuenta.dart';
 import 'package:minibanco/data/models/transferencia.dart';
+import 'package:minibanco/data/remote/minibanco_api.dart';
 import 'package:minibanco/data/repositories/auth_repository.dart';
 import 'package:minibanco/data/repositories/cuentas_repository.dart';
 import 'package:minibanco/data/repositories/transferencias_repository.dart';
@@ -42,3 +44,8 @@ const cuentaCorriente = Cuenta(
   moneda: 'USD',
   saldoCentavos: 30050,
 );
+
+class MockMiniBancoApi extends Mock implements MiniBancoApi {}
+
+class MockMovimientosLocalDataSource extends Mock
+    implements MovimientosLocalDataSource {}
