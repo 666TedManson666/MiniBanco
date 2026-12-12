@@ -1,3 +1,4 @@
+import 'package:minibanco/core/storage/token_storage.dart';
 import 'package:minibanco/data/local/movimientos_local_data_source.dart';
 import 'package:minibanco/data/models/cuenta.dart';
 import 'package:minibanco/data/models/transferencia.dart';
@@ -49,3 +50,5 @@ class MockMiniBancoApi extends Mock implements MiniBancoApi {}
 
 class MockMovimientosLocalDataSource extends Mock
     implements MovimientosLocalDataSource {}
+
+class MockTokenStorage extends Mock implements TokenStorage {}

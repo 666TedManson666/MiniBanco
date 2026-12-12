@@ -22,11 +22,20 @@ class MiniBancoApi {
     return Tokens.fromApi(r.data!);
   });
 
-  Future<void> logout(String refreshToken) => _ejecutar(() async {
-    await _cliente.dioSinAuth.post<void>(
-      '/api/auth/logout',
-      data: {'refreshToken': refreshToken},
-    );
+  /// [fidDispositivo]: si se envía, este teléfono deja de recibir notificaciones push.
+  Future<void> logout(String refreshToken, {String? fidDispositivo}) =>
+      _ejecutar(() async {
+        await _cliente.dioSinAuth.post<void>(
+          '/api/auth/logout',
+          data: {
+            'refreshToken': refreshToken,
+            'fidDispositivo': ?fidDispositivo,
+          },
+        );
+      });
+
+  Future<void> registrarDispositivo(String fid) => _ejecutar(() async {
+    await _cliente.dio.put<void>('/api/dispositivos', data: {'fid': fid});
   });
 
   Future<List<Cuenta>> cuentas() => _ejecutar(() async {

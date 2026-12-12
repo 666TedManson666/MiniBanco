@@ -1,4 +1,5 @@
 using System.Data;
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text.Json;
 using Microsoft.Data.SqlClient;
@@ -6,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 using MiniBanco.Api.Data;
 using MiniBanco.Api.Dtos;
 using MiniBanco.Api.Models;
+using MiniBanco.Api.Notificaciones;
 
 namespace MiniBanco.Api.Servicios;
 
@@ -16,7 +18,8 @@ public abstract record ResultadoTransferencia
     public sealed record Error(int CodigoEstado, string Titulo) : ResultadoTransferencia;
 }
 
-public class TransferenciaService(MiniBancoDbContext db, TimeProvider reloj, ILogger<TransferenciaService> logger)
+public class TransferenciaService(
+    MiniBancoDbContext db, TimeProvider reloj, ColaNotificaciones notificaciones, ILogger<TransferenciaService> logger)
 {
     public const decimal MontoMaximo = 10_000m;
 
@@ -134,7 +137,26 @@ public class TransferenciaService(MiniBancoDbContext db, TimeProvider reloj, ILo
 
         logger.LogInformation("Transferencia {Referencia} de {Origen} a {Destino} por {Monto}",
             referencia, origen.Id, destino.Id, monto);
+
+        // 6) Notificaciones DESPUÉS del commit: nunca avisamos de algo que pudo deshacerse.
+        //    Un reintento con la misma clave (paso 1) no llega aquí, así que no se avisa dos veces.
+        AvisarTransferencia(usuarioId, origen, destino, monto, referencia);
         return new ResultadoTransferencia.Exito(json, Repetida: false);
+    }
+
+    private void AvisarTransferencia(int usuarioId, Cuenta origen, Cuenta destino, decimal monto, Guid referencia)
+    {
+        var importe = $"{origen.Moneda} {monto.ToString("N2", CultureInfo.InvariantCulture)}";
+        var datos = new Dictionary<string, string> { ["tipo"] = "transferencia", ["referencia"] = referencia.ToString() };
+
+        notificaciones.Encolar(usuarioId, new NotificacionPush(
+            "Transferencia enviada", $"Enviaste {importe} a la cuenta {Enmascarar(destino.Numero)}.", datos));
+
+        if (destino.UsuarioId != usuarioId)
+        {
+            notificaciones.Encolar(destino.UsuarioId, new NotificacionPush(
+                "Recibiste una transferencia", $"Recibiste {importe} de la cuenta {Enmascarar(origen.Numero)}.", datos));
+        }
     }
 
     private Task<SolicitudIdempotente?> BuscarPreviaAsync(int usuarioId, string clave, CancellationToken ct) =>

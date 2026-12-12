@@ -2,6 +2,7 @@ import 'package:provider/provider.dart';
 import 'package:provider/single_child_widget.dart';
 
 import '../core/api/api_client.dart';
+import '../core/push/servicio_push.dart';
 import '../core/storage/token_storage.dart';
 import '../data/local/base_datos_local.dart';
 import '../data/local/movimientos_local_data_source.dart';
@@ -25,11 +26,22 @@ class Dependencias {
     required this.sesion,
   });
 
-  factory Dependencias.crear() {
+  /// [alRecibirPush]: qué hacer con una notificación que llega con la app abierta.
+  static Future<Dependencias> crear({
+    required void Function(String titulo, String cuerpo) alRecibirPush,
+  }) async {
     final tokens = TokenStorage();
     final cliente = ApiClient(tokens: tokens);
     final api = MiniBancoApi(cliente);
-    final auth = AuthRepository(api: api, tokens: tokens);
+    final push = await PushFirebase.crear(
+      registrarEnServidor: api.registrarDispositivo,
+      alRecibirEnPrimerPlano: alRecibirPush,
+    );
+    final auth = AuthRepository(
+      api: api,
+      tokens: tokens,
+      fidDispositivo: () => push.fid,
+    );
     final sesion = SesionViewModel(auth: auth);
     final movimientos = MovimientosRepository(
       api: api,
@@ -40,6 +52,11 @@ class Dependencias {
     cliente.alExpirarSesion = sesion.sesionExpirada;
     // Al cerrar sesión, la caché del usuario se borra.
     sesion.alCerrarSesion(movimientos.borrarCache);
+    // Push: se activa con la sesión y se desactiva al salir (después de avisar al servidor).
+    sesion.addListener(() {
+      if (sesion.estado == EstadoSesion.autenticado) push.activar();
+    });
+    sesion.alCerrarSesion(push.desactivar);
 
     return Dependencias._(
       api: api,

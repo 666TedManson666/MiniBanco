@@ -8,6 +8,7 @@ using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 using MiniBanco.Api.Data;
 using MiniBanco.Api.Models;
+using MiniBanco.Api.Notificaciones;
 using MiniBanco.Api.Seguridad;
 using MiniBanco.Api.Servicios;
 
@@ -85,6 +86,19 @@ builder.Services.AddSingleton<IPasswordHasher<Usuario>, PasswordHasher<Usuario>>
 builder.Services.AddScoped<TokenService>();
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<TransferenciaService>();
+
+// --- Notificaciones push ---
+// Con la ruta al JSON de la cuenta de servicio (user-secrets) se envía por Firebase;
+// sin ella, los avisos solo se registran en el log y la API funciona igual.
+builder.Services.AddSingleton<ColaNotificaciones>();
+builder.Services.AddHostedService<ServicioEnvioNotificaciones>();
+builder.Services.AddSingleton<INotificadorPush>(sp =>
+{
+    var ruta = builder.Configuration["Firebase:RutaCredenciales"];
+    return string.IsNullOrWhiteSpace(ruta)
+        ? ActivatorUtilities.CreateInstance<NotificadorSoloRegistro>(sp)
+        : FcmNotificador.Crear(ruta, sp.GetRequiredService<ILogger<FcmNotificador>>());
+});
 
 builder.Services.AddControllers();
 builder.Services.AddProblemDetails(); // Errores en formato estándar RFC 9457, sin stack traces.
