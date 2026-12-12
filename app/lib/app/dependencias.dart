@@ -3,6 +3,8 @@ import 'package:provider/single_child_widget.dart';
 
 import '../core/api/api_client.dart';
 import '../core/storage/token_storage.dart';
+import '../data/local/base_datos_local.dart';
+import '../data/local/movimientos_local_data_source.dart';
 import '../data/remote/minibanco_api.dart';
 import '../data/repositories/auth_repository.dart';
 import '../data/repositories/cuentas_repository.dart';
@@ -29,15 +31,21 @@ class Dependencias {
     final api = MiniBancoApi(cliente);
     final auth = AuthRepository(api: api, tokens: tokens);
     final sesion = SesionViewModel(auth: auth);
+    final movimientos = MovimientosRepository(
+      api: api,
+      local: MovimientosLocalDataSource(BaseDatosLocal()),
+    );
 
     // Si el interceptor no puede renovar el token, la sesión se cierra.
     cliente.alExpirarSesion = sesion.sesionExpirada;
+    // Al cerrar sesión, la caché del usuario se borra.
+    sesion.alCerrarSesion(movimientos.borrarCache);
 
     return Dependencias._(
       api: api,
       auth: auth,
       cuentas: CuentasRepository(api: api),
-      movimientos: MovimientosRepository(api: api),
+      movimientos: movimientos,
       transferencias: TransferenciasRepository(api: api),
       sesion: sesion,
     );
