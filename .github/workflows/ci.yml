@@ -72,7 +72,7 @@ jobs:
   app:
     name: App (Flutter)
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
 
     defaults:
       run:
@@ -80,6 +80,13 @@ jobs:
 
     steps:
       - uses: actions/checkout@v7
+
+      # Java 21 para Gradle (compilación Android). cache: gradle reutiliza las dependencias.
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
 
       - uses: subosito/flutter-action@v2
         with:
@@ -96,5 +103,17 @@ jobs:
       - name: Análisis estático
         run: flutter analyze
 
-      - name: Pruebas
-        run: flutter test
+      - name: Pruebas (con cobertura)
+        run: flutter test --coverage
+
+      - name: Publicar cobertura
+        uses: actions/upload-artifact@v7
+        with:
+          name: cobertura-app
+          path: app/coverage/lcov.info
+          retention-days: 7
+
+      # Compilar de verdad detecta errores que las pruebas no ven: manifiesto, Gradle,
+      # Kotlin (FLAG_SECURE), plugins nativos. Sin google-services.json: push desactivado.
+      - name: Compilar APK (debug)
+        run: flutter build apk --debug --dart-define=API_BASE_URL=https://api.minibanco.example

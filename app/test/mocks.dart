@@ -5,6 +5,7 @@ import 'package:minibanco/data/models/transferencia.dart';
 import 'package:minibanco/data/remote/minibanco_api.dart';
 import 'package:minibanco/data/repositories/auth_repository.dart';
 import 'package:minibanco/data/repositories/cuentas_repository.dart';
+import 'package:minibanco/data/repositories/movimientos_repository.dart';
 import 'package:minibanco/data/repositories/transferencias_repository.dart';
 import 'package:minibanco/ui/sesion/sesion_viewmodel.dart';
 import 'package:mocktail/mocktail.dart';
@@ -52,3 +53,5 @@ class MockMovimientosLocalDataSource extends Mock
     implements MovimientosLocalDataSource {}
 
 class MockTokenStorage extends Mock implements TokenStorage {}
+
+class MockMovimientosRepository extends Mock implements MovimientosRepository {}
