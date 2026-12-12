@@ -10,6 +10,7 @@ public class MiniBancoDbContext(DbContextOptions<MiniBancoDbContext> options) : 
     public DbSet<Movimiento> Movimientos => Set<Movimiento>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<SolicitudIdempotente> SolicitudesIdempotentes => Set<SolicitudIdempotente>();
+    public DbSet<DispositivoUsuario> Dispositivos => Set<DispositivoUsuario>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -75,6 +76,16 @@ public class MiniBancoDbContext(DbContextOptions<MiniBancoDbContext> options) : 
             // a la vez, la segunda falla al insertar y su transacción (con el débito) se deshace.
             e.HasIndex(s => new { s.UsuarioId, s.Clave }).IsUnique();
             e.HasOne<Usuario>().WithMany().HasForeignKey(s => s.UsuarioId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<DispositivoUsuario>(e =>
+        {
+            e.ToTable("Dispositivos");
+            e.Property(d => d.Fid).HasMaxLength(200);
+            // Un FID identifica UNA instalación de la app: si otro usuario inicia sesión en ese
+            // teléfono, el registro se reasigna (no se duplica).
+            e.HasIndex(d => d.Fid).IsUnique();
+            e.HasOne(d => d.Usuario).WithMany().HasForeignKey(d => d.UsuarioId).OnDelete(DeleteBehavior.Cascade);
         });
 
         DatosSemilla.Aplicar(modelBuilder);

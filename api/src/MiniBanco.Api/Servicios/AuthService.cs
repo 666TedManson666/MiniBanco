@@ -88,17 +88,24 @@ public class AuthService(
         }
     }
 
-    public async Task CerrarSesionAsync(string refreshToken, CancellationToken ct)
+    public async Task CerrarSesionAsync(string refreshToken, string? fidDispositivo, CancellationToken ct)
     {
         var hash = TokenService.Hash(refreshToken);
-        var familia = await db.RefreshTokens
+        var sesion = await db.RefreshTokens
             .Where(t => t.TokenHash == hash)
-            .Select(t => (Guid?)t.FamiliaId)
+            .Select(t => new { t.FamiliaId, t.UsuarioId })
             .SingleOrDefaultAsync(ct);
 
-        if (familia is not null)
+        if (sesion is null) return; // Token desconocido: no sabemos de quién es, no tocamos nada.
+
+        await RevocarFamiliaAsync(sesion.FamiliaId, MotivoRevocacion.Logout, ct);
+
+        if (!string.IsNullOrWhiteSpace(fidDispositivo))
         {
-            await RevocarFamiliaAsync(familia.Value, MotivoRevocacion.Logout, ct);
+            // Solo si el dispositivo es de ESE usuario: nadie puede dar de baja teléfonos ajenos.
+            await db.Dispositivos
+                .Where(d => d.Fid == fidDispositivo && d.UsuarioId == sesion.UsuarioId)
+                .ExecuteDeleteAsync(ct);
         }
     }
 

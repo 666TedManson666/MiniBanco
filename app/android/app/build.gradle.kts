@@ -6,6 +6,12 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// Firebase: google-services.json NO está en Git (ver .gitignore y README). Sin él, la app
+// funciona igual pero sin notificaciones push.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
 // Firma de release SIN secretos en el repositorio: las contraseñas y la ruta del keystore
 // viven en android/key.properties (ignorado por Git). En CI vendrían de GitHub Secrets.
 val propiedadesFirma = Properties().apply {

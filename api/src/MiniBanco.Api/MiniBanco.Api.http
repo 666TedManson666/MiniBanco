@@ -41,9 +41,19 @@ Content-Type: application/json
 }
 
 ### 4) Cerrar sesión (revoca toda la familia de tokens)
+PUT {{baseUrl}}/api/dispositivos
+Authorization: Bearer {{login.response.body.$.accessToken}}
+Content-Type: application/json
+
+{
+  "fid": "fid-de-prueba-desde-http"
+}
+
+###
 POST {{baseUrl}}/api/auth/logout
 Content-Type: application/json
 
 {
-  "refreshToken": "{{refresh.response.body.$.refreshToken}}"
+  "refreshToken": "{{refresh.response.body.$.refreshToken}}",
+  "fidDispositivo": "fid-de-prueba-desde-http"
 }

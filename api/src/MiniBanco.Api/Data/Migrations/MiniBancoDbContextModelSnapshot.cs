@@ -92,6 +92,35 @@ namespace MiniBanco.Api.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("MiniBanco.Api.Models.DispositivoUsuario", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("ActualizadoUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Fid")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int>("UsuarioId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Fid")
+                        .IsUnique();
+
+                    b.HasIndex("UsuarioId");
+
+                    b.ToTable("Dispositivos", (string)null);
+                });
+
             modelBuilder.Entity("MiniBanco.Api.Models.Movimiento", b =>
                 {
                     b.Property<long>("Id")
@@ -317,6 +346,17 @@ namespace MiniBanco.Api.Data.Migrations
                         .WithMany("Cuentas")
                         .HasForeignKey("UsuarioId")
                         .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Usuario");
+                });
+
+            modelBuilder.Entity("MiniBanco.Api.Models.DispositivoUsuario", b =>
+                {
+                    b.HasOne("MiniBanco.Api.Models.Usuario", "Usuario")
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.Navigation("Usuario");

@@ -35,9 +35,9 @@ public class AuthController(AuthService auth) : ControllerBase
 
     /// <summary>Siempre 204: no confirmamos si el token existía.</summary>
     [HttpPost("logout")]
-    public async Task<IActionResult> Logout(RefreshRequest solicitud, CancellationToken ct)
+    public async Task<IActionResult> Logout(LogoutRequest solicitud, CancellationToken ct)
     {
-        await auth.CerrarSesionAsync(solicitud.RefreshToken, ct);
+        await auth.CerrarSesionAsync(solicitud.RefreshToken, solicitud.FidDispositivo, ct);
         return NoContent();
     }
 }

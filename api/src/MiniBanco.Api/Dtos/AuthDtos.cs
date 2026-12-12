@@ -8,6 +8,11 @@ public record LoginRequest(
 
 public record RefreshRequest([Required, MaxLength(200)] string RefreshToken);
 
+/// <summary>FidDispositivo (opcional): ese teléfono deja de recibir notificaciones push.</summary>
+public record LogoutRequest(
+    [Required, MaxLength(200)] string RefreshToken,
+    [MaxLength(200)] string? FidDispositivo = null);
+
 public record TokensResponse(
     string AccessToken,
     DateTime AccessTokenExpiraUtc,
