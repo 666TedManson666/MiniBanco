@@ -9,6 +9,7 @@ public class MiniBancoDbContext(DbContextOptions<MiniBancoDbContext> options) : 
     public DbSet<Cuenta> Cuentas => Set<Cuenta>();
     public DbSet<Movimiento> Movimientos => Set<Movimiento>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+    public DbSet<SolicitudIdempotente> SolicitudesIdempotentes => Set<SolicitudIdempotente>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -58,11 +59,22 @@ public class MiniBancoDbContext(DbContextOptions<MiniBancoDbContext> options) : 
             e.Property(m => m.Descripcion).HasMaxLength(200);
             e.Property(m => m.Tipo).HasConversion<string>().HasMaxLength(10);
             e.HasIndex(m => new { m.CuentaId, m.FechaUtc });
+            e.HasIndex(m => m.Referencia);
 
             e.HasOne(m => m.Cuenta)
              .WithMany(c => c.Movimientos)
              .HasForeignKey(m => m.CuentaId)
              .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<SolicitudIdempotente>(e =>
+        {
+            e.Property(s => s.Clave).HasMaxLength(64);
+            e.Property(s => s.HashSolicitud).HasMaxLength(64).IsFixedLength();
+            // La unicidad la garantiza SQL Server: si dos peticiones con la misma clave llegan
+            // a la vez, la segunda falla al insertar y su transacción (con el débito) se deshace.
+            e.HasIndex(s => new { s.UsuarioId, s.Clave }).IsUnique();
+            e.HasOne<Usuario>().WithMany().HasForeignKey(s => s.UsuarioId).OnDelete(DeleteBehavior.Cascade);
         });
 
         DatosSemilla.Aplicar(modelBuilder);

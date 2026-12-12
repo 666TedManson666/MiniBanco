@@ -72,6 +72,7 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<IPasswordHasher<Usuario>, PasswordHasher<Usuario>>();
 builder.Services.AddScoped<TokenService>();
 builder.Services.AddScoped<AuthService>();
+builder.Services.AddScoped<TransferenciaService>();
 
 builder.Services.AddControllers();
 builder.Services.AddProblemDetails(); // Errores en formato estándar RFC 9457, sin stack traces.
