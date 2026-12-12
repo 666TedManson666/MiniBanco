@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../ui/inicio/inicio_view.dart';
+import '../ui/cuentas/cuentas_view.dart';
 import '../ui/login/login_view.dart';
 import '../ui/sesion/sesion_viewmodel.dart';
 import 'dependencias.dart';
@@ -77,7 +77,7 @@ class _RaizSesionState extends State<RaizSesion> {
         body: Center(child: CircularProgressIndicator()),
       ),
       EstadoSesion.noAutenticado => LoginView.conViewModel(),
-      EstadoSesion.autenticado => const InicioView(),
+      EstadoSesion.autenticado => CuentasView.conViewModel(),
     };
   }
 }
