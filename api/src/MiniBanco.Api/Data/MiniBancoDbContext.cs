@@ -8,6 +8,7 @@ public class MiniBancoDbContext(DbContextOptions<MiniBancoDbContext> options) : 
     public DbSet<Usuario> Usuarios => Set<Usuario>();
     public DbSet<Cuenta> Cuentas => Set<Cuenta>();
     public DbSet<Movimiento> Movimientos => Set<Movimiento>();
+    public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -15,7 +16,25 @@ public class MiniBancoDbContext(DbContextOptions<MiniBancoDbContext> options) : 
         {
             e.Property(u => u.Email).HasMaxLength(256);
             e.Property(u => u.NombreCompleto).HasMaxLength(150);
+            e.Property(u => u.PasswordHash).HasMaxLength(200);
             e.HasIndex(u => u.Email).IsUnique();
+        });
+
+        modelBuilder.Entity<RefreshToken>(e =>
+        {
+            e.Property(t => t.TokenHash).HasMaxLength(64).IsFixedLength();
+            e.HasIndex(t => t.TokenHash).IsUnique();
+            e.HasIndex(t => t.FamiliaId);
+            e.Property(t => t.Motivo).HasMaxLength(20);
+
+            // Token de concurrencia: el UPDATE incluye "WHERE RevocadoUtc IS NULL".
+            // Si dos peticiones intentan rotar el mismo token a la vez, solo una gana.
+            e.Property(t => t.RevocadoUtc).IsConcurrencyToken();
+
+            e.HasOne(t => t.Usuario)
+             .WithMany()
+             .HasForeignKey(t => t.UsuarioId)
+             .OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<Cuenta>(e =>

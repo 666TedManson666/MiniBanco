@@ -173,6 +173,52 @@ namespace MiniBanco.Api.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("MiniBanco.Api.Models.RefreshToken", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("CreadoUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("ExpiraUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("FamiliaId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Motivo")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTime?>("RevocadoUtc")
+                        .IsConcurrencyToken()
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nchar(64)")
+                        .IsFixedLength();
+
+                    b.Property<int>("UsuarioId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FamiliaId");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique();
+
+                    b.HasIndex("UsuarioId");
+
+                    b.ToTable("RefreshTokens");
+                });
+
             modelBuilder.Entity("MiniBanco.Api.Models.Usuario", b =>
                 {
                     b.Property<int>("Id")
@@ -191,6 +237,11 @@ namespace MiniBanco.Api.Data.Migrations
                         .HasMaxLength(150)
                         .HasColumnType("nvarchar(150)");
 
+                    b.Property<string>("PasswordHash")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
                     b.HasKey("Id");
 
                     b.HasIndex("Email")
@@ -203,13 +254,15 @@ namespace MiniBanco.Api.Data.Migrations
                         {
                             Id = 1,
                             Email = "ana@minibanco.test",
-                            NombreCompleto = "Ana Pérez"
+                            NombreCompleto = "Ana Pérez",
+                            PasswordHash = "AQAAAAIAAYagAAAAEFMl4iMecUpa8CNHAU7UbqNL5hOGmLMqDvbw/x494H4CEAob9jtU1LINK+1cGPFNKw=="
                         },
                         new
                         {
                             Id = 2,
                             Email = "luis@minibanco.test",
-                            NombreCompleto = "Luis Gómez"
+                            NombreCompleto = "Luis Gómez",
+                            PasswordHash = "AQAAAAIAAYagAAAAEBkMz3i17HSL1SdOGGtOKCOji4rGzg34qbwTOwQtJAi3oVGWhLGXaSj376+r58FdrQ=="
                         });
                 });
 
@@ -233,6 +286,17 @@ namespace MiniBanco.Api.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Cuenta");
+                });
+
+            modelBuilder.Entity("MiniBanco.Api.Models.RefreshToken", b =>
+                {
+                    b.HasOne("MiniBanco.Api.Models.Usuario", "Usuario")
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Usuario");
                 });
 
             modelBuilder.Entity("MiniBanco.Api.Models.Cuenta", b =>

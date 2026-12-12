@@ -11,9 +11,19 @@ internal static class DatosSemilla
 {
     public static void Aplicar(ModelBuilder modelBuilder)
     {
+        // Contraseña de prueba de ambos usuarios: MiniBanco#2026 (solo datos de desarrollo).
+        // Los hashes son fijos porque PasswordHasher usa una sal aleatoria en cada llamada.
         modelBuilder.Entity<Usuario>().HasData(
-            new Usuario { Id = 1, Email = "ana@minibanco.test", NombreCompleto = "Ana Pérez" },
-            new Usuario { Id = 2, Email = "luis@minibanco.test", NombreCompleto = "Luis Gómez" });
+            new Usuario
+            {
+                Id = 1, Email = "ana@minibanco.test", NombreCompleto = "Ana Pérez",
+                PasswordHash = "AQAAAAIAAYagAAAAEFMl4iMecUpa8CNHAU7UbqNL5hOGmLMqDvbw/x494H4CEAob9jtU1LINK+1cGPFNKw=="
+            },
+            new Usuario
+            {
+                Id = 2, Email = "luis@minibanco.test", NombreCompleto = "Luis Gómez",
+                PasswordHash = "AQAAAAIAAYagAAAAEBkMz3i17HSL1SdOGGtOKCOji4rGzg34qbwTOwQtJAi3oVGWhLGXaSj376+r58FdrQ=="
+            });
 
         modelBuilder.Entity<Cuenta>().HasData(
             new Cuenta { Id = 1, Numero = "0401000001", Tipo = TipoCuenta.Ahorro, Moneda = "USD", Saldo = 1250.00m, UsuarioId = 1 },
