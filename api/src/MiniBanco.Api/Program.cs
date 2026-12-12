@@ -57,6 +57,18 @@ var intentosLogin = builder.Configuration.GetValue("Seguridad:LoginIntentosPorMi
 builder.Services.AddRateLimiter(o =>
 {
     o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    // Respuesta en el mismo formato que el resto de errores (ProblemDetails) y con Retry-After,
+    // para que el cliente sepa cuánto esperar.
+    o.OnRejected = async (contexto, ct) =>
+    {
+        var http = contexto.HttpContext;
+        http.Response.Headers.RetryAfter = "60";
+        await http.RequestServices.GetRequiredService<IProblemDetailsService>().WriteAsync(new ProblemDetailsContext
+        {
+            HttpContext = http,
+            ProblemDetails = { Status = StatusCodes.Status429TooManyRequests, Title = "Demasiados intentos. Espera un minuto." }
+        });
+    };
     o.AddPolicy(PoliticasLimite.Login, http => RateLimitPartition.GetFixedWindowLimiter(
         http.Connection.RemoteIpAddress?.ToString() ?? "desconocida",
         _ => new FixedWindowRateLimiterOptions
@@ -86,6 +98,12 @@ app.UseStatusCodePages();
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi().AllowAnonymous();
+}
+else
+{
+    // HSTS: el navegador/cliente recordará usar solo HTTPS con este dominio.
+    // No en desarrollo: "localhost" quedaría marcado y afectaría a otros proyectos.
+    app.UseHsts();
 }
 
 app.UseHttpsRedirection();

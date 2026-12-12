@@ -19,15 +19,23 @@ class MiniBancoApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: dependencias.providers,
-      child: MaterialApp(
-        title: 'MiniBanco',
-        debugShowCheckedModeBanner: false,
-        scaffoldMessengerKey: claveMensajes,
-        navigatorKey: claveNavegador,
-        theme: ThemeData(
-          colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF00695C)),
+      // Cualquier toque en cualquier pantalla cuenta como actividad (reinicia el contador
+      // de inactividad). "translucent" deja pasar el toque al widget que está debajo.
+      child: Listener(
+        behavior: HitTestBehavior.translucent,
+        onPointerDown: (_) => dependencias.sesion.registrarActividad(),
+        child: MaterialApp(
+          title: 'MiniBanco',
+          debugShowCheckedModeBanner: false,
+          scaffoldMessengerKey: claveMensajes,
+          navigatorKey: claveNavegador,
+          theme: ThemeData(
+            colorScheme: ColorScheme.fromSeed(
+              seedColor: const Color(0xFF00695C),
+            ),
+          ),
+          home: const RaizSesion(),
         ),
-        home: const RaizSesion(),
       ),
     );
   }
@@ -43,15 +51,22 @@ class RaizSesion extends StatefulWidget {
 
 class _RaizSesionState extends State<RaizSesion> {
   late final SesionViewModel _sesion = context.read<SesionViewModel>();
+  late final AppLifecycleListener _cicloDeVida;
 
   @override
   void initState() {
     super.initState();
     _sesion.addListener(_alCambiarSesion);
+    // Equivale a OnSleep/OnResume de MAUI: la app se oculta o vuelve a verse.
+    _cicloDeVida = AppLifecycleListener(
+      onHide: () => _sesion.alOcultarApp(),
+      onShow: _sesion.alMostrarApp,
+    );
   }
 
   @override
   void dispose() {
+    _cicloDeVida.dispose();
     _sesion.removeListener(_alCambiarSesion);
     super.dispose();
   }

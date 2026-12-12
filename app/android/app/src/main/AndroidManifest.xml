@@ -1,8 +1,24 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- La plantilla de Flutter solo la declara en debug/profile: sin esta línea,
+         la versión release no podría conectarse a la API. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+
+    <!--
+        Seguridad:
+        - allowBackup=false + dataExtractionRules: los datos de la app (tokens cifrados, caché)
+          no se copian a la nube ni a otro teléfono. La clave del Keystore no viaja con ellos,
+          así que una copia restaurada sería basura o, peor, un riesgo.
+        - networkSecurityConfig: prohíbe HTTP sin cifrar para el código nativo (p. ej. Firebase).
+    -->
     <application
-        android:label="minibanco"
+        android:label="MiniBanco"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:networkSecurityConfig="@xml/network_security_config"
+        android:usesCleartextTraffic="false">
         <activity
             android:name=".MainActivity"
             android:exported="true"

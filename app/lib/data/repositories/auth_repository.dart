@@ -25,6 +25,12 @@ class AuthRepository {
     return tokens?.nombreCompleto;
   }
 
+  /// Momento de la última interacción, persistido (cifrado) para sobrevivir a cerrar la app.
+  Future<DateTime?> leerUltimaActividad() => _tokens.leerUltimaActividad();
+
+  Future<void> guardarUltimaActividad(DateTime momento) =>
+      _tokens.guardarUltimaActividad(momento);
+
   Future<void> cerrarSesion() async {
     final tokens = await _tokens.leer();
     await _tokens.borrar(); // Primero lo local: aunque no haya red, la sesión queda cerrada aquí.

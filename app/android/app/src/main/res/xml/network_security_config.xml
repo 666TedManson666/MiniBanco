@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Aplica al código NATIVO de Android (p. ej. el SDK de Firebase): solo HTTPS y solo
+    certificados de CAs del sistema. El cliente HTTP de Dart no lee este archivo; su
+    equivalente está en lib/core/api/api_client.dart.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>
