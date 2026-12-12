@@ -12,6 +12,7 @@ appsettings.Local.json
 # ---------- Flutter / Dart (app/) ----------
 .dart_tool/
 build/
+coverage/
 .flutter-plugins
 .flutter-plugins-dependencies
 .packages
