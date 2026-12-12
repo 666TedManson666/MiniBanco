@@ -1,18 +1,26 @@
-<Project Sdk="Microsoft.NET.Sdk.Web">
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <UserSecretsId>ce28d709-76e1-4acd-a5b4-24a32e303c1c</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.16" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.16" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16">
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
     <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.16" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Fijación de dependencia transitiva: JwtBearer -> IdentityModel trae Microsoft.Bcl.Cryptography 10.0.2,
+         vulnerable a CVE-2026-128145 (GHSA-jhxf-6qff-p2jg). Quitar cuando IdentityModel dependa de >= 10.0.16. -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
   </ItemGroup>
 
 </Project>

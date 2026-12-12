@@ -1,5 +1,32 @@
 @baseUrl = https://localhost:7237
 
-### Listar cuentas (Fase 1: sin autenticación)
+### 1) Login (usuarios de prueba: ana@minibanco.test / luis@minibanco.test, contraseña MiniBanco#2026)
+# @name login
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "ana@minibanco.test",
+  "password": "MiniBanco#2026"
+}
+
+### 2) Cuentas del usuario autenticado
 GET {{baseUrl}}/api/cuentas
-Accept: application/json
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
+### 3) Renovar tokens (el refresh token anterior queda invalidado)
+# @name refresh
+POST {{baseUrl}}/api/auth/refresh
+Content-Type: application/json
+
+{
+  "refreshToken": "{{login.response.body.$.refreshToken}}"
+}
+
+### 4) Cerrar sesión (revoca toda la familia de tokens)
+POST {{baseUrl}}/api/auth/logout
+Content-Type: application/json
+
+{
+  "refreshToken": "{{refresh.response.body.$.refreshToken}}"
+}

@@ -1,29 +1,99 @@
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.JsonWebTokens;
+using Microsoft.IdentityModel.Tokens;
 using MiniBanco.Api.Data;
+using MiniBanco.Api.Models;
+using MiniBanco.Api.Seguridad;
+using MiniBanco.Api.Servicios;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// ---------- Datos ----------
 var connectionString = builder.Configuration.GetConnectionString("MiniBanco")
     ?? throw new InvalidOperationException("Falta la cadena de conexión 'MiniBanco'.");
 
 builder.Services.AddDbContext<MiniBancoDbContext>(options =>
     options.UseSqlServer(connectionString));
 
+// ---------- Seguridad: JWT ----------
+builder.Services.AddOptions<JwtOpciones>()
+    .Bind(builder.Configuration.GetSection(JwtOpciones.Seccion))
+    .ValidateDataAnnotations()
+    .ValidateOnStart(); // Falla al arrancar si falta la clave, no en el primer login.
+
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
+
+// Configuramos JwtBearer a partir de JwtOpciones ya validadas (y sobrescribibles en las pruebas).
+builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
+    .Configure<IOptions<JwtOpciones>>((o, jwt) =>
+    {
+        o.MapInboundClaims = false; // Conserva "sub", "email"... sin renombrarlos a URIs de Microsoft.
+        o.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidIssuer = jwt.Value.Emisor,
+            ValidAudience = jwt.Value.Audiencia,
+            IssuerSigningKey = TokenService.CrearClave(jwt.Value),
+            ValidAlgorithms = [SecurityAlgorithms.HmacSha256], // Rechaza "alg: none" y otros.
+            ValidateIssuer = true,
+            ValidateAudience = true,
+            ValidateIssuerSigningKey = true,
+            ValidateLifetime = true,
+            ClockSkew = TimeSpan.FromSeconds(30), // Por defecto son 5 min: un token de 15 duraría 20.
+            NameClaimType = JwtRegisteredClaimNames.Name
+        };
+    });
+
+// Seguro por defecto: TODO endpoint exige usuario autenticado salvo que diga [AllowAnonymous].
+builder.Services.AddAuthorizationBuilder()
+    .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
+
+// Límite de intentos de login por IP (fuerza bruta).
+var intentosLogin = builder.Configuration.GetValue("Seguridad:LoginIntentosPorMinuto", 5);
+builder.Services.AddRateLimiter(o =>
+{
+    o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    o.AddPolicy(PoliticasLimite.Login, http => RateLimitPartition.GetFixedWindowLimiter(
+        http.Connection.RemoteIpAddress?.ToString() ?? "desconocida",
+        _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = intentosLogin,
+            Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0
+        }));
+});
+
+// ---------- Servicios de la aplicación ----------
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<IPasswordHasher<Usuario>, PasswordHasher<Usuario>>();
+builder.Services.AddScoped<TokenService>();
+builder.Services.AddScoped<AuthService>();
+
 builder.Services.AddControllers();
+builder.Services.AddProblemDetails(); // Errores en formato estándar RFC 9457, sin stack traces.
 builder.Services.AddOpenApi();
 
 var app = builder.Build();
 
+app.UseExceptionHandler();
+app.UseStatusCodePages();
+
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
+    app.MapOpenApi().AllowAnonymous();
 }
 
 app.UseHttpsRedirection();
+app.UseRateLimiter();
+app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
 
 app.Run();
 
-// Expone Program a WebApplicationFactory en las pruebas de integraci�n.
+// Expone Program a WebApplicationFactory en las pruebas de integración.
 public partial class Program;
