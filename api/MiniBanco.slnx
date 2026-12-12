@@ -2,4 +2,7 @@
   <Folder Name="/src/">
     <Project Path="src/MiniBanco.Api/MiniBanco.Api.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/MiniBanco.Api.Tests/MiniBanco.Api.Tests.csproj" />
+  </Folder>
 </Solution>

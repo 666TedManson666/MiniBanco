@@ -24,3 +24,6 @@ app.UseAuthorization();
 app.MapControllers();
 
 app.Run();
+
+// Expone Program a WebApplicationFactory en las pruebas de integración.
+public partial class Program;

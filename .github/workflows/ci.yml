@@ -1,0 +1,70 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+# Mínimo privilegio: el pipeline solo necesita leer el código.
+permissions:
+  contents: read
+
+# Si subes otro commit al mismo PR, cancela la ejecución anterior.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  api:
+    name: API (.NET)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    # SQL Server real y desechable para las pruebas de integración.
+    # La contraseña se genera por ejecución: no hay secretos escritos en el repo.
+    services:
+      sqlserver:
+        image: mcr.microsoft.com/mssql/server:2025-latest
+        env:
+          ACCEPT_EULA: "Y"
+          MSSQL_SA_PASSWORD: ${{ format('Ci-{0}-Sa!', github.run_id) }}
+        ports:
+          - 1433:1433
+
+    env:
+      MINIBANCO_TEST_SQL: ${{ format('Server=localhost,1433;User Id=sa;Password=Ci-{0}-Sa!;TrustServerCertificate=True', github.run_id) }}
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+    defaults:
+      run:
+        working-directory: api
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: api/global.json
+
+      - name: Restaurar
+        run: dotnet restore
+
+      - name: Compilar (advertencias = errores)
+        run: dotnet build --no-restore -c Release -warnaserror
+
+      - name: Paquetes vulnerables
+        run: |
+          dotnet list package --vulnerable --include-transitive | tee vulnerables.txt
+          ! grep -q "tiene los siguientes paquetes vulnerables\|has the following vulnerable packages" vulnerables.txt
+
+      - name: Pruebas
+        run: dotnet test --no-build -c Release --logger trx --results-directory TestResults
+
+      - name: Publicar resultados de pruebas
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: resultados-api
+          path: api/TestResults
