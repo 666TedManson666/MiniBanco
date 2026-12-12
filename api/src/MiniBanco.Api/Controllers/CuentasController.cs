@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniBanco.Api.Data;
@@ -23,5 +24,31 @@ public class CuentasController(MiniBancoDbContext db) : ControllerBase
             .ToListAsync(ct);
 
         return Ok(cuentas);
+    }
+
+    /// <summary>Movimientos de una cuenta propia, del más reciente al más antiguo, paginados.</summary>
+    [HttpGet("{id:int}/movimientos")]
+    public async Task<ActionResult<IReadOnlyList<MovimientoDto>>> Movimientos(
+        int id,
+        [FromQuery, Range(1, int.MaxValue)] int pagina = 1,
+        [FromQuery, Range(1, 100)] int tamano = 50,
+        CancellationToken ct = default)
+    {
+        var usuarioId = User.ObtenerUsuarioId();
+
+        // 404 (no 403) si la cuenta es de otro: no confirmamos que exista.
+        var esPropia = await db.Cuentas.AnyAsync(c => c.Id == id && c.UsuarioId == usuarioId, ct);
+        if (!esPropia) return NotFound();
+
+        var movimientos = await db.Movimientos
+            .Where(m => m.CuentaId == id)
+            .OrderByDescending(m => m.FechaUtc).ThenByDescending(m => m.Id)
+            .Skip((pagina - 1) * tamano)
+            .Take(tamano)
+            .Select(m => new MovimientoDto(
+                m.Id, m.FechaUtc, m.Tipo.ToString(), m.Monto, m.SaldoPosterior, m.Descripcion, m.Referencia))
+            .ToListAsync(ct);
+
+        return Ok(movimientos);
     }
 }

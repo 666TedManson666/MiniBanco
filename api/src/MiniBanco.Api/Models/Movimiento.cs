@@ -17,4 +17,7 @@ public class Movimiento
     public decimal Monto { get; set; }
     public decimal SaldoPosterior { get; set; }
     public required string Descripcion { get; set; }
+
+    /// <summary>Une el débito y el crédito de una misma transferencia.</summary>
+    public Guid? Referencia { get; set; }
 }

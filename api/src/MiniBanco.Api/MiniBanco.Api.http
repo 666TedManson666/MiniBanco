@@ -14,6 +14,23 @@ Content-Type: application/json
 GET {{baseUrl}}/api/cuentas
 Authorization: Bearer {{login.response.body.$.accessToken}}
 
+### 2b) Movimientos de la cuenta 1 (paginados)
+GET {{baseUrl}}/api/cuentas/1/movimientos?pagina=1&tamano=20
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
+### 2c) Transferencia (repite la petición con la MISMA clave: no se cobra dos veces)
+POST {{baseUrl}}/api/transferencias
+Authorization: Bearer {{login.response.body.$.accessToken}}
+Content-Type: application/json
+Idempotency-Key: 3f1c2a9e-prueba-0001
+
+{
+  "cuentaOrigenId": 1,
+  "numeroCuentaDestino": "0401000003",
+  "monto": 25.50,
+  "descripcion": "Pago de prueba"
+}
+
 ### 3) Renovar tokens (el refresh token anterior queda invalidado)
 # @name refresh
 POST {{baseUrl}}/api/auth/refresh

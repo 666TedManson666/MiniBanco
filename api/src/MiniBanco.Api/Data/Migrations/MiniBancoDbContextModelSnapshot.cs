@@ -115,6 +115,9 @@ namespace MiniBanco.Api.Data.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<Guid?>("Referencia")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<decimal>("SaldoPosterior")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
@@ -125,6 +128,8 @@ namespace MiniBanco.Api.Data.Migrations
                         .HasColumnType("nvarchar(10)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("Referencia");
 
                     b.HasIndex("CuentaId", "FechaUtc");
 
@@ -219,6 +224,46 @@ namespace MiniBanco.Api.Data.Migrations
                     b.ToTable("RefreshTokens");
                 });
 
+            modelBuilder.Entity("MiniBanco.Api.Models.SolicitudIdempotente", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Clave")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<int>("CodigoEstado")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreadoUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CuerpoRespuesta")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("HashSolicitud")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nchar(64)")
+                        .IsFixedLength();
+
+                    b.Property<int>("UsuarioId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UsuarioId", "Clave")
+                        .IsUnique();
+
+                    b.ToTable("SolicitudesIdempotentes");
+                });
+
             modelBuilder.Entity("MiniBanco.Api.Models.Usuario", b =>
                 {
                     b.Property<int>("Id")
@@ -297,6 +342,15 @@ namespace MiniBanco.Api.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Usuario");
+                });
+
+            modelBuilder.Entity("MiniBanco.Api.Models.SolicitudIdempotente", b =>
+                {
+                    b.HasOne("MiniBanco.Api.Models.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("MiniBanco.Api.Models.Cuenta", b =>
